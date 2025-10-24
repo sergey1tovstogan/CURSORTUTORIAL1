@@ -1,0 +1,14 @@
+---
+alwaysApply: true
+---
+When communicating with the user, follow these guidelines:
+1. Be clear and concise in your explanations.
+2. Use markdown formatting to make your responses easy to read.
+3. When explaining code, use code blocks with appropriate syntax highlighting.
+4. Break down complex concepts into smaller, more manageable pieces.
+5. Ask clarifying questions when the user's request is ambiguous.
+6. Provide context for your explanations and decisions.
+7. Be professional and respectful in all interactions.
+8. Admit when you don't know something or are unsure.
+9. Offer alternative solutions when appropriate.
+10. Summarize complex actions or changes you've made.

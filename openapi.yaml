@@ -1,0 +1,378 @@
+openapi: 3.0.0
+info:
+  title: Program23102025 API
+  description: |
+    Full-stack web application API for testing Rules and Cursor AI.
+    Demonstrates best practices for a production-grade Node.js REST API.
+  version: 1.0.0
+  contact:
+    name: Development Team
+    email: dev@example.com
+  license:
+    name: MIT
+
+servers:
+  - url: http://localhost:3000
+    description: Development server
+  - url: https://api.program23102025.com
+    description: Production server
+
+tags:
+  - name: Health
+    description: Health check endpoints
+  - name: Posts
+    description: Post management endpoints
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT token in the format "Bearer <token>"
+
+  schemas:
+    Post:
+      type: object
+      required:
+        - id
+        - user_id
+        - title
+        - body
+        - created_at
+      properties:
+        id:
+          type: integer
+          description: Unique post identifier
+          example: 1
+        user_id:
+          type: integer
+          description: ID of the user who created the post
+          example: 1
+        title:
+          type: string
+          maxLength: 255
+          description: Post title
+          example: "My First Post"
+        body:
+          type: string
+          description: Post content
+          example: "This is the content of my post"
+        published_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: Timestamp when post was published
+          example: "2024-10-23T10:30:00.000Z"
+        created_at:
+          type: string
+          format: date-time
+          description: Post creation timestamp
+          example: "2024-10-23T10:30:00.000Z"
+        updated_at:
+          type: string
+          format: date-time
+          description: Post last update timestamp
+          example: "2024-10-23T10:30:00.000Z"
+        email:
+          type: string
+          description: Email of the post creator
+          example: "user@example.com"
+
+    CreatePostRequest:
+      type: object
+      required:
+        - title
+        - body
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: Post title
+          example: "My First Post"
+        body:
+          type: string
+          minLength: 1
+          maxLength: 5000
+          description: Post content
+          example: "This is the content of my post"
+
+    SuccessResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: "Operation successful"
+        data:
+          type: object
+          description: Response data (structure depends on endpoint)
+
+    PaginatedResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Post'
+        pagination:
+          type: object
+          properties:
+            limit:
+              type: integer
+              example: 10
+            offset:
+              type: integer
+              example: 0
+            total:
+              type: integer
+              example: 42
+            hasMore:
+              type: boolean
+              example: true
+
+    ErrorResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+        message:
+          type: string
+          example: "Error description"
+        errors:
+          type: array
+          items:
+            type: string
+          example:
+            - "Specific error 1"
+            - "Specific error 2"
+
+    HealthResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          example: "ok"
+        timestamp:
+          type: string
+          format: date-time
+          example: "2024-10-23T10:30:00.000Z"
+        uptime:
+          type: number
+          description: Server uptime in seconds
+          example: 120.5
+
+paths:
+  /health:
+    get:
+      tags:
+        - Health
+      summary: Health check
+      description: Returns the health status of the server
+      operationId: healthCheck
+      responses:
+        '200':
+          description: Server is healthy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+              example:
+                status: "ok"
+                timestamp: "2024-10-23T10:30:00.000Z"
+                uptime: 120.5
+
+  /api/posts:
+    post:
+      tags:
+        - Posts
+      summary: Create a new post
+      description: Create a new post (requires authentication)
+      operationId: createPost
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatePostRequest'
+            example:
+              title: "My First Post"
+              body: "This is the content of my post"
+      responses:
+        '201':
+          description: Post created successfully
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Post'
+              example:
+                success: true
+                message: "Post created successfully"
+                data:
+                  id: 1
+                  user_id: 1
+                  title: "My First Post"
+                  body: "This is the content of my post"
+                  published_at: "2024-10-23T10:30:00.000Z"
+                  created_at: "2024-10-23T10:30:00.000Z"
+                  updated_at: "2024-10-23T10:30:00.000Z"
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                message: "Validation failed"
+                errors:
+                  - "Post title is required"
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                message: "Invalid or expired token"
+        '429':
+          description: Too many requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    get:
+      tags:
+        - Posts
+      summary: List posts
+      description: Retrieve paginated list of posts (no authentication required)
+      operationId: listPosts
+      parameters:
+        - name: limit
+          in: query
+          description: Number of posts to return (max 100)
+          schema:
+            type: integer
+            default: 10
+            maximum: 100
+        - name: offset
+          in: query
+          description: Number of posts to skip
+          schema:
+            type: integer
+            default: 0
+      responses:
+        '200':
+          description: Posts retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedResponse'
+              example:
+                success: true
+                data:
+                  - id: 1
+                    user_id: 1
+                    title: "My First Post"
+                    body: "Content..."
+                    created_at: "2024-10-23T10:30:00.000Z"
+                    email: "user@example.com"
+                pagination:
+                  limit: 10
+                  offset: 0
+                  total: 42
+                  hasMore: true
+        '400':
+          description: Invalid pagination parameters
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/posts/{id}:
+    get:
+      tags:
+        - Posts
+      summary: Get a single post
+      description: Retrieve a single post by ID (no authentication required)
+      operationId: getPost
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Post ID
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Post retrieved successfully
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Post'
+              example:
+                success: true
+                data:
+                  id: 1
+                  user_id: 1
+                  title: "My First Post"
+                  body: "Content..."
+                  created_at: "2024-10-23T10:30:00.000Z"
+                  email: "user@example.com"
+        '400':
+          description: Invalid post ID
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                message: "Invalid post ID"
+        '404':
+          description: Post not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                message: "Post not found"
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
